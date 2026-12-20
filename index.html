@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minty School Buddy</title>
+    <!-- Modern Icons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-pink: #fdf2f5; --card-bg: #ffffff; --accent-pink: #ff7aa2;
+            --soft-pink: #fce4ec; --light-pink: #fff0f5; --dark-pink: #d84b72;
+            --mint-green: #9ae5c9; --mint-dark: #277050; --mint-light: #e6f9f1;
+            --text: #4a3f42; --sidebar: 260px; 
+            --shadow: 0 15px 35px rgba(216, 75, 114, 0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--bg-pink); color: var(--text); }
+        body { display: flex; }
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(253,242,245,0.95); display: flex; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(8px); }
+        .card-modal { background: white; padding: 40px; border-radius: 35px; text-align: center; max-width: 400px; width: 90%; box-shadow: var(--shadow); }
+        .hidden { display: none !important; }
+
+        input, select, textarea { width: 100%; padding: 16px; margin-bottom: 15px; border: 2px solid transparent; border-radius: 18px; outline: none; background: #f8f9fa; font-size: 1rem; color: var(--text); transition: 0.2s; }
+        input:focus, textarea:focus, select:focus { border-color: var(--accent-pink); background: white; box-shadow: 0 0 0 4px var(--soft-pink); }
+        
+        button { padding: 14px 24px; border: none; border-radius: 20px; background: var(--accent-pink); color: white; font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 1rem; box-shadow: 0 6px 15px rgba(255, 122, 162, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255, 122, 162, 0.4); }
+        button.mint-btn { background: var(--mint-green); color: var(--mint-dark); box-shadow: 0 6px 15px rgba(154, 229, 201, 0.4); }
+        button.outline-btn { background: white; color: var(--dark-pink); border: 2px solid var(--soft-pink); box-shadow: none; }
+        button.outline-btn:hover { background: var(--soft-pink); }
+        button.danger-btn { background: #ff5252; box-shadow: 0 6px 15px rgba(255, 82, 82, 0.3); }
+
+        .sidebar { width: var(--sidebar); height: 100vh; background: white; display: flex; flex-direction: column; padding: 30px 20px; gap: 8px; overflow-y: hidden; box-shadow: 4px 0 25px rgba(0,0,0,0.03); z-index: 10; }
+        .brand { font-weight: 700; color: var(--dark-pink); font-size: 1.3rem; text-align: center; padding-bottom: 25px; border-bottom: 2px dashed var(--soft-pink); margin-bottom: 15px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .brand i { font-size: 2.5rem; color: var(--mint-dark); background: var(--mint-light); padding: 10px; border-radius: 20px; margin-bottom: 5px; }
+        
+        .nav-btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; color: #666; background: transparent; text-align: left; font-size: 1rem; border: none; width: 100%; cursor: pointer; font-weight: 500; box-shadow: none; transition: 0.2s; }
+        .nav-btn i { font-size: 1.4rem; }
+        .nav-btn:hover { background: #f8f9fa; color: var(--dark-pink); transform: none; box-shadow: none; }
+        .nav-btn.active { background: var(--mint-light); color: var(--mint-dark); font-weight: 700; }
+        
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; height: 100vh; width: calc(100vw - var(--sidebar)); display: flex; flex-direction: column; align-items: center; }
+        
+        .page { display: none; flex-direction: column; gap: 25px; width: 100%; height: 100%; max-width: 950px; margin: 0 auto; align-items: center; }
+        .page.active { display: flex; }
+        #kanban.page { max-width: 1400px; }
+        
+        .card { background: white; padding: 35px; border-radius: 30px; box-shadow: var(--shadow); width: 100%; max-width: 750px; }
+
+        .dash-header { display: flex; flex-direction: column; align-items: center; background: white; padding: 40px; border-radius: 35px; box-shadow: var(--shadow); width: 100%; text-align: center; }
+        .avatar-box { width: 130px; height: 130px; border-radius: 40px; background: var(--mint-light); border: 4px solid var(--mint-green); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px rgba(154, 229, 201, 0.3); margin: 0 auto; transform: rotate(-3deg); transition: 0.3s; }
+        .avatar-box:hover { transform: rotate(0deg) scale(1.05); }
+        .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .app-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; margin-top: 10px; max-width: 800px; }
+        .app-btn { background: white; border: 2px solid #f0f2f5; color: var(--text); padding: 20px 10px; border-radius: 25px; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: 0.3s; box-shadow: var(--shadow); font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: center; width: 140px; }
+        .app-btn i { font-size: 2.5rem; color: var(--dark-pink); background: var(--light-pink); padding: 15px; border-radius: 20px; transition: 0.3s; }
+        .app-btn:hover { transform: translateY(-5px); border-color: var(--soft-pink); color: var(--dark-pink); }
+        
+        .item-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .list-item { background: #f8f9fa; padding: 18px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--mint-green); }
+        
+        .chat-box { background: #f8f9fa; border-radius: 25px; padding: 25px; height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; margin-bottom: 15px; border: 2px solid #f0f2f5; }
+        .msg { padding: 14px 20px; border-radius: 20px; max-width: 80%; font-size: 0.95rem; line-height: 1.5; word-wrap: break-word; }
+        .msg.bot { background: white; align-self: flex-start; color: var(--text); border-bottom-left-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid #f0f2f5; }
+        .msg.user { background: var(--accent-pink); align-self: flex-end; color: white; border-bottom-right-radius: 5px; box-shadow: 0 4px 10px rgba(255,122,162,0.2); }
+        .msg.error { background: #ffebee; color: #d32f2f; align-self: flex-start; border-bottom-left-radius: 5px; border: 1px solid #ffcdd2; }
+
+        .kanban-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; width: 100%; align-items: start; }
+        .k-col { background: #f8f9fa; border-radius: 25px; padding: 15px; display: flex; flex-direction: column; gap: 10px; min-height: 450px; border: 1px solid #f0f2f5; }
+        .k-col h3 { text-align: center; font-size: 1.05rem; color: var(--dark-pink); background: white; padding: 10px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+        .k-card { background: white; padding: 15px; border-radius: 15px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; text-align: left; box-shadow: 0 2px 5px rgba(0,0,0,0.02); border-left: 3px solid var(--accent-pink); font-weight: 500; }
+        .k-card.done { background: var(--mint-light); text-decoration: line-through; color: var(--mint-dark); opacity: 0.7; border-left-color: var(--mint-green); box-shadow: none; }
+        .k-add-btn { background: transparent; color: var(--dark-pink); border: 2px dashed #dcdfe4; width: 100%; box-shadow: none; padding: 12px; margin-top: auto; border-radius: 15px; }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+        .calc-btn { padding: 15px; font-size: 1.1rem; background: #f8f9fa; color: var(--text); border-radius: 15px; cursor: pointer; font-weight: 600; border: none; transition: 0.2s; }
+        .calc-btn:hover { background: #e9ecef; }
+        .calc-btn.op { background: var(--mint-light); color: var(--mint-dark); }
+        
+        .flashcard-container { perspective: 1000px; width: 100%; height: 300px; margin-bottom: 20px; cursor: pointer; }
+        .flashcard { width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; position: relative; border-radius: 25px; box-shadow: var(--shadow); }
+        .flashcard.is-flipped { transform: rotateX(180deg); }
+        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 1.2rem; font-weight: 500; border-radius: 25px; border: 2px solid #f0f2f5; }
+        .card-front { background: white; color: var(--text); }
+        .card-back { background: var(--mint-light); color: var(--mint-dark); transform: rotateX(180deg); border-color: var(--mint-green); }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-overlay" class="overlay">
+        <div class="card-modal">
+            <div style="font-size: 4rem; color: var(--dark-pink); margin-bottom: 10px;"><i class='bx bxs-lock-alt'></i></div>
+            <h2 style="color: var(--dark-pink); margin-bottom: 20px;">Vault Access</h2>
+            <input type="password" id="login-org" placeholder="Enter Passcode">
+            <button onclick="checkLogin()" style="width: 100%;"><i class='bx bx-check'></i> Unlock OS</button>
+            <p id="login-err" style="color: #ff5252; display: none; margin-top: 15px; font-weight: 600;">Incorrect Passcode.</p>
+        </div>
+    </div>
+
+    <!-- MANDATORY BREAK OVERLAY -->
+    <div id="break-overlay" class="overlay hidden" style="background: rgba(154, 229, 201, 0.95); z-index: 3000;">
+        <div class="card-modal" style="border: 4px solid var(--mint-dark);">
+            <div style="font-size: 5rem; margin-bottom: 15px;">🧘‍♂️</div>
+            <h2 style="color: var(--mint-dark); margin-bottom: 10px;">Time for a Break!</h2>
+            <p style="color: #4a3f42; margin-bottom: 25px; font-weight: 500;">You've been focusing for 40 minutes. Please step away, stretch, and rest your eyes.</p>
+            <button onclick="endBreak()" class="mint-btn" style="width: 100%; font-size: 1.1rem;"><i class='bx bx-check-circle'></i> I'm Back & Ready</button>
+        </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="brand">
+            <i class='bx bxs-leaf'></i>
+            Minty School Buddy
+        </div>
+        <button class="nav-btn active" onclick="nav('dashboard', event)"><i class='bx bx-grid-alt'></i> Dashboard</button>
+        <button class="nav-btn" onclick="nav('kanban', event)"><i class='bx bx-calendar-edit'></i> Schedule</button>
+        <button class="nav-btn" onclick="nav('timer', event)"><i class='bx bx-timer'></i> Timer</button>
+        <button class="nav-btn" onclick="nav('chat', event)"><i class='bx bx-message-square-dots'></i> AI Chat</button>
+        <button class="nav-btn" onclick="nav('calculator', event)"><i class='bx bx-calculator'></i> Calculator</button>
+        <button class="nav-btn" onclick="nav('notes', event)"><i class='bx bx-notepad'></i> Notes</button>
+        <button class="nav-btn" onclick="nav('flashcards', event)"><i class='bx bx-layer'></i> Flashcards</button>
+        <button class="nav-btn" onclick="nav('reading', event)"><i class='bx bx-book-reader'></i> Reading Log</button>
+        <button class="nav-btn" onclick="nav('friends', event)"><i class='bx bx-group'></i> Friend Book</button>
+        <button class="nav-btn" onclick="nav('mail', event)"><i class='bx bx-envelope'></i> Mail</button>
+        <button class="nav-btn" onclick="nav('profile', event)"><i class='bx bx-palette'></i> Studio</button>
+    </div>
+
+    <div class="main-content">
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="page active">
+            <div class="dash-header">
+                <div class="avatar-box"><img id="dash-av-img" src="" alt="Avatar"></div>
+                <h2 style="color: var(--dark-pink); margin-top: 20px; font-size: 2.2rem;">Welcome back, <span id="dash-name">Student</span>!</h2>
+            </div>
+            
+            <div class="app-grid">
+                <div class="app-btn" onclick="nav('kanban')"><i class='bx bx-calendar-edit'></i> Schedule</div>
+                <div class="app-btn" onclick="nav('chat')"><i class='bx bx-bot'></i> AI Chat</div>
+                <div class="app-btn" onclick="nav('notes')"><i class='bx bx-notepad'></i> Notes</div>
+                <div class="app-btn" onclick="nav('flashcards')"><i class='bx bx-layer'></i> AI Flashcards</div>
+                <div class="app-btn" onclick="nav('reading')"><i class='bx bx-book-reader'></i> Reading Log</div>
+                <div class="app-btn" onclick="nav('calculator')"><i class='bx bx-calculator'></i> AI Calc</div>
+                <div class="app-btn" onclick="nav('timer')"><i class='bx bx-timer'></i> Timer</div>
+                <div class="app-btn" onclick="nav('mail')"><i class='bx bx-envelope'></i> Mailbox</div>
+                <div class="app-btn" onclick="nav('profile')"><i class='bx bx-palette'></i> Studio</div>
+                <div class="app-btn" onclick="nav('settings')"><i class='bx bx-cog'></i> Settings</div>
+            </div>
+        </div>
+
+        <!-- SCHEDULE -->
+        <div id="kanban" class="page">
+            <div class="card" style="max-width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 25px 35px;">
+                <h2 style="color: var(--dark-pink); margin: 0;"><i class='bx bx-calendar-edit'></i> Weekly Schedule</h2>
+                <button class="mint-btn" style="margin: 0;" onclick="sweepSchedule()"><i class='bx bx-sweep'></i> Sweep Finished</button>
+            </div>
+            <div class="kanban-grid" id="kanban-container"></div>
+        </div>
+
+        <!-- TIMER -->
+        <div id="timer" class="page">
+            <div class="card" style="padding: 60px; text-align: center;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 10px;"><i class='bx bx-timer'></i> Focus Timer</h2>
+                <p style="color: #888; margin-bottom: 30px;">Timer stops and locks the app at 40 minutes for a break.</p>
+                <h1 id="time-display" style="font-size: 6rem; color: var(--dark-pink); margin-bottom: 40px; font-weight: 700;">00:00</h1>
+                <div style="display: flex; gap: 15px; justify-content: center;">
+                    <button onclick="startFocus()"><i class='bx bx-play'></i> Start</button>
+                    <button onclick="pauseFocus()" style="background: #ffb067;"><i class='bx bx-pause'></i> Pause</button>
+                    <button onclick="resetFocus()" class="outline-btn"><i class='bx bx-reset'></i> Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI CHAT -->
+        <div id="chat" class="page">
+            <div class="card" style="text-align: left; max-width: 800px;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 5px; text-align: center;"><i class='bx bx-bot'></i> Minty AI</h2>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; margin-top: 15px;">
+                    <select id="chat-thread-select" onchange="switchChat()" style="width: auto; margin-bottom: 0; padding: 10px; border-radius: 12px; border: 2px solid #f0f2f5; font-weight: 600;"></select>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="newChat()" class="outline-btn" style="padding: 8px 15px; font-size: 0.9rem;"><i class='bx bx-plus'></i> New Chat</button>
+                        <button onclick="exportChatToNotes()" class="outline-btn" style="padding: 8px 15px; font-size: 0.9rem;"><i class='bx bx-notepad'></i> To Notes</button>
+                    </div>
+                </div>
+
+                <div class="chat-box" id="chat-box"></div>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="chat-input" placeholder="Ask Minty..." style="margin-bottom: 0;">
+                    <button onclick="handleSendMessage()"><i class='bx bx-send'></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTES -->
+        <div id="notes" class="page">
+            <div class="card" style="max-width: 900px;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 20px;"><i class='bx bx-notepad'></i> Notebook & Saved Chats</h2>
+                <textarea id="brain-dump" style="width: 100%; min-height: 500px; padding: 25px; resize: none; border-radius: 25px; font-size: 1.1rem; line-height: 1.6;" placeholder="Type your class notes here... Minty can use these notes to generate flashcards!" oninput="saveData()"></textarea>
+            </div>
+        </div>
+
+        <!-- AI FLASHCARDS -->
+        <div id="flashcards" class="page">
+            <div class="card" style="max-width: 700px; text-align: center;">
+                <h2 style="color: var(--dark-pink);"><i class='bx bx-layer'></i> AI Flashcards</h2>
+                <p style="color: #666; margin-bottom: 20px;">Minty will read your Notes tab and generate study cards.</p>
+                
+                <button onclick="generateFlashcards()" class="mint-btn" style="margin-bottom: 25px; width: 100%;"><i class='bx bx-magic-wand'></i> Generate New Flashcards from Notes</button>
+
+                <div id="fc-status" style="margin-bottom: 15px; font-weight: 600; color: var(--accent-pink);"></div>
+
+                <div class="flashcard-container" onclick="flipCard()">
+                    <div class="flashcard" id="fc-inner">
+                        <div class="card-face card-front" id="fc-front">Click "Generate" to create cards!</div>
+                        <div class="card-face card-back" id="fc-back">Answers appear here.</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 20px;">
+                    <button class="outline-btn" onclick="prevCard()"><i class='bx bx-chevron-left'></i> Previous</button>
+                    <span id="fc-counter" style="display: flex; align-items: center; font-weight: bold; color: #888;">0 / 0</span>
+                    <button class="outline-btn" onclick="nextCard()">Next <i class='bx bx-chevron-right'></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- READING JOURNAL -->
+        <div id="reading" class="page">
+            <div class="card" style="text-align: left;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 25px; text-align: center;"><i class='bx bx-book-reader'></i> Reading Journal</h2>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 20px; border: 1px solid #f0f2f5; margin-bottom: 25px;">
+                    <input type="text" id="book-title" placeholder="Book Title">
+                    <input type="text" id="book-author" placeholder="Author">
+                    <select id="book-rating" style="margin-bottom: 15px;">
+                        <option value="⭐️⭐️⭐️⭐️⭐️">⭐️⭐️⭐️⭐️⭐️ - Loved it!</option>
+                        <option value="⭐️⭐️⭐️⭐️">⭐️⭐️⭐️⭐️ - Really good</option>
+                        <option value="⭐️⭐️⭐️">⭐️⭐️⭐️ - It was okay</option>
+                        <option value="⭐️⭐️">⭐️⭐️ - Not for me</option>
+                        <option value="⭐️">⭐️ - Did not like</option>
+                    </select>
+                    <textarea id="book-review" placeholder="Quick review or favorite quote..." style="min-height: 100px;"></textarea>
+                    <button onclick="addBook()" style="width: 100%;"><i class='bx bx-plus'></i> Add to Log</button>
+                </div>
+
+                <h3 style="color: var(--text); border-bottom: 2px dashed #f0f2f5; padding-bottom: 10px;">My Library</h3>
+                <div class="item-list" id="book-list"></div>
+            </div>
+        </div>
+
+        <!-- MAIL -->
+        <div id="mail" class="page">
+            <div class="card" style="text-align: left; max-width: 700px;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 25px; text-align: center;"><i class='bx bx-envelope'></i> Mailbox</h2>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 20px; border: 1px solid #f0f2f5; margin-bottom: 25px;">
+                    <input type="text" id="mail-to" placeholder="To (Friend's Email Address)">
+                    <input type="text" id="mail-subject" placeholder="Subject">
+                    <textarea id="mail-body" placeholder="Write your message here..." style="min-height: 120px;"></textarea>
+                    <button onclick="sendMail()" style="width: 100%;"><i class='bx bx-send'></i> Send Draft to Gmail</button>
+                </div>
+
+                <h3 style="color: var(--text); border-bottom: 2px dashed #f0f2f5; padding-bottom: 10px;">Sent Messages Log</h3>
+                <div class="item-list" id="mail-list"></div>
+            </div>
+        </div>
+
+        <!-- CALCULATOR -->
+        <div id="calculator" class="page">
+            <div class="card" style="max-width: 450px;">
+                <h2 style="color: var(--dark-pink);"><i class='bx bx-calculator'></i> Advanced Calc</h2>
+                <div id="ai-calc-message" style="background: var(--mint-light); color: var(--mint-dark); padding: 12px; border-radius: 15px; margin: 15px 0; font-weight: 600; font-size: 0.95rem;">I'm ready to solve!</div>
+                <input type="text" id="calc-display" disabled style="font-size: 2rem; text-align: right; background: white; border: 2px solid #f0f2f5; font-weight: bold; padding: 20px;">
+                <div class="calc-grid">
+                    <button class="calc-btn op" onclick="calcPress('sin(')">sin</button>
+                    <button class="calc-btn op" onclick="calcPress('cos(')">cos</button>
+                    <button class="calc-btn op" onclick="calcPress('tan(')">tan</button>
+                    <button class="calc-btn op" onclick="calcPress('π')">π</button>
+                    <button class="calc-btn op" onclick="calcPress('sqrt(')">√</button>
+                    <button class="calc-btn op" onclick="calcPress('(')">(</button>
+                    <button class="calc-btn op" onclick="calcPress(')')">)</button>
+                    <button class="calc-btn op" onclick="calcPress('^')">^</button>
+                    <button class="calc-btn" onclick="calcPress('7')">7</button>
+                    <button class="calc-btn" onclick="calcPress('8')">8</button>
+                    <button class="calc-btn" onclick="calcPress('9')">9</button>
+                    <button class="calc-btn op" onclick="calcPress('/')">÷</button>
+                    <button class="calc-btn" onclick="calcPress('4')">4</button>
+                    <button class="calc-btn" onclick="calcPress('5')">5</button>
+                    <button class="calc-btn" onclick="calcPress('6')">6</button>
+                    <button class="calc-btn op" onclick="calcPress('*')">×</button>
+                    <button class="calc-btn" onclick="calcPress('1')">1</button>
+                    <button class="calc-btn" onclick="calcPress('2')">2</button>
+                    <button class="calc-btn" onclick="calcPress('3')">3</button>
+                    <button class="calc-btn op" onclick="calcPress('-')">-</button>
+                    <button class="calc-btn" onclick="calcClear()" style="background: #ffb067; color: white;">C</button>
+                    <button class="calc-btn" onclick="calcPress('0')">0</button>
+                    <button class="calc-btn op" onclick="calcSolve()" style="background: var(--accent-pink); color: white;">=</button>
+                    <button class="calc-btn op" onclick="calcPress('+')">+</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FRIENDS BOOK -->
+        <div id="friends" class="page">
+            <div class="card" style="text-align: left;">
+                <h2 style="color: var(--dark-pink); margin-bottom: 25px; text-align: center;"><i class='bx bx-group'></i> Friend Book</h2>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="friend-name" placeholder="Friend's Name">
+                    <input type="text" id="friend-email" placeholder="Email or Username">
+                    <button onclick="addFriend()"><i class='bx bx-plus'></i></button>
+                </div>
+                <div class="item-list" id="friend-list"></div>
+            </div>
+        </div>
+
+        <!-- STUDIO -->
+        <div id="profile" class="page">
+            <div class="card">
+                <h2 style="color: var(--dark-pink); margin-bottom: 30px;"><i class='bx bx-palette'></i> Avatar Studio</h2>
+                <div class="avatar-box" style="margin-bottom: 30px; width: 150px; height: 150px;"><img id="av-img" src="" alt="Avatar"></div>
+                <div style="text-align: left;">
+                    <label style="font-weight: 600; color: var(--dark-pink); margin-left: 10px;">Your Name</label>
+                    <input type="text" id="prof-name" placeholder="Your Name" oninput="updateProfile()">
+                    <label style="font-weight: 600; color: var(--dark-pink); margin-left: 10px; margin-top: 10px; display: block;">Avatar Code (Type any word!)</label>
+                    <input type="text" id="prof-seed" placeholder="e.g. Spark, Daisy, 123" oninput="updateProfile()">
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="settings" class="page">
+            <div class="card">
+                <h2 style="color: var(--dark-pink); margin-bottom: 25px;"><i class='bx bx-cog'></i> Settings</h2>
+                <button class="outline-btn" style="margin-bottom: 20px;" onclick="nav('dashboard')"><i class='bx bx-arrow-back'></i> Back to Dashboard</button>
+                
+                <div style="text-align: left; background: #f8f9fa; padding: 25px; border-radius: 25px; margin-bottom: 20px; border: 1px solid #f0f2f5;">
+                    <label style="font-weight: 600; color: var(--dark-pink); display: block; margin-bottom: 10px;"><i class='bx bx-key'></i> AI API Key</label>
+                    <p style="font-size: 0.85rem; color: #666; margin-bottom: 10px;">Enter your API key to activate Chat and Flashcards.</p>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="password" id="set-api" placeholder="AIza..." style="margin-bottom: 0;">
+                        <button class="mint-btn" onclick="saveSettings()">Save</button>
+                    </div>
+                </div>
+
+                <div style="text-align: left; background: #f8f9fa; padding: 25px; border-radius: 25px; margin-bottom: 25px; border: 1px solid #f0f2f5;">
+                    <label style="font-weight: 600; color: var(--dark-pink); display: block; margin-bottom: 10px;"><i class='bx bxs-lock'></i> Change Lock Passcode</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="set-pass" placeholder="New Passcode" style="margin-bottom: 0;">
+                        <button class="mint-btn" onclick="saveSettings()">Save</button>
+                    </div>
+                </div>
+                
+                <div style="background: #fff5f5; border: 2px dashed #ffcccc; padding: 30px; border-radius: 25px;">
+                    <h3 style="color: #ff5252; margin-bottom: 15px;"><i class='bx bx-error-circle'></i> Danger Zone</h3>
+                    <button class="danger-btn" onclick="resetAppData()"><i class='bx bx-trash'></i> Reset All App Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA MANAGEMENT ---
+        let appData = JSON.parse(localStorage.getItem('mintyDataOS_v2')) || {
+            passcode: "minty", name: "Student", seed: "Spark", dump: "", apiKey: "",
+            friends: [], schedule: { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [] },
+            chatThreads: [ { id: Date.now(), title: "Chat 1", messages: [{ sender: "bot", text: "Hi! I am Minty. Please ensure your API Key is saved in Settings." }] } ],
+            activeChatId: null,
+            flashcards: [],
+            readingLog: [],
+            mailLog: []
+        };
+        
+        if(!appData.activeChatId) appData.activeChatId = appData.chatThreads[0].id;
+        if(!appData.flashcards) appData.flashcards = [];
+        if(!appData.readingLog) appData.readingLog = [];
+        if(!appData.mailLog) appData.mailLog = [];
+
+        let fTime = 0, fInt;
+        let fcCurrentIndex = 0;
+
+        function checkLogin() {
+            const entered = document.getElementById('login-org').value.trim().toLowerCase();
+            const req = (appData.passcode || "minty").toLowerCase();
+            if(entered === req || (!appData.passcode && entered === 'minty')) {
+                document.getElementById('login-overlay').classList.add('hidden'); initApp();
+            } else document.getElementById('login-err').style.display = "block";
+        }
+
+        function initApp() {
+            document.getElementById('prof-name').value = appData.name;
+            document.getElementById('prof-seed').value = appData.seed;
+            document.getElementById('brain-dump').value = appData.dump || "";
+            document.getElementById('set-pass').value = appData.passcode;
+            document.getElementById('set-api').value = appData.apiKey || "";
+            
+            updateProfileUI(); renderSchedule(); renderFriends(); 
+            populateChatDropdown(); renderChat(); renderBooks(); renderMail(); updateFlashcardUI();
+        }
+
+        function saveData() {
+            appData.dump = document.getElementById('brain-dump').value;
+            localStorage.setItem('mintyDataOS_v2', JSON.stringify(appData));
+        }
+
+        function saveSettings() {
+            appData.passcode = document.getElementById('set-pass').value || "minty";
+            appData.apiKey = document.getElementById('set-api').value.trim();
+            saveData(); alert("Settings saved!");
+        }
+
+        function updateProfile() {
+            appData.name = document.getElementById('prof-name').value || "Student";
+            appData.seed = document.getElementById('prof-seed').value || "Spark";
+            saveData(); updateProfileUI();
+        }
+
+        function updateProfileUI() {
+            document.getElementById('dash-name').innerText = appData.name;
+            document.getElementById('av-img').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(appData.seed)}&backgroundColor=e6f9f1`;
+            document.getElementById('dash-av-img').src = document.getElementById('av-img').src;
+        }
+
+        function nav(pageId, e) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            if(e) e.currentTarget.classList.add('active');
+            else document.querySelectorAll('.nav-btn').forEach(b => { if(b.getAttribute('onclick') && b.getAttribute('onclick').includes(pageId)) b.classList.add('active'); });
+            
+            if(pageId === 'chat') { const box = document.getElementById('chat-box'); box.scrollTop = box.scrollHeight; }
+        }
+
+        // --- GMAIL DRAFT INTEGRATION ---
+        function sendMail() {
+            const to = document.getElementById('mail-to').value.trim();
+            const subject = document.getElementById('mail-subject').value.trim();
+            const body = document.getElementById('mail-body').value.trim();
+
+            if (to && body) {
+                appData.mailLog.push({ id: Date.now(), to, subject: subject || "No Subject", body });
+                saveData(); 
+                renderMail();
+
+                const safeSubject = encodeURIComponent(subject);
+                const safeBody = encodeURIComponent(body);
+                
+                const gmailURL = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${safeSubject}&body=${safeBody}`;
+                window.open(gmailURL, '_blank');
+                
+                document.getElementById('mail-to').value = '';
+                document.getElementById('mail-subject').value = '';
+                document.getElementById('mail-body').value = '';
+            } else {
+                alert("Please enter a recipient and a message!");
+            }
+        }
+
+        function renderMail() {
+            const list = document.getElementById('mail-list'); list.innerHTML = '';
+            appData.mailLog.forEach(m => {
+                list.innerHTML += `
+                <div class="list-item" style="flex-direction: column; align-items: flex-start; gap: 10px;">
+                    <div style="display:flex; justify-content:space-between; width:100%;">
+                        <div><strong style="color:var(--dark-pink);">To: ${m.to}</strong> - ${m.subject}</div>
+                        <button class="outline-btn" style="padding: 6px 12px; border:none;" onclick="delMail(${m.id})"><i class='bx bx-trash'></i></button>
+                    </div>
+                    <div style="font-size:0.9rem; color:#666; white-space: pre-wrap;">${m.body}</div>
+                </div>`;
+            });
+        }
+        function delMail(id) { appData.mailLog = appData.mailLog.filter(m => m.id !== id); saveData(); renderMail(); }
+
+        // --- AI FLASHCARDS ---
+        async function generateFlashcards() {
+            const notesText = document.getElementById('brain-dump').value.trim();
+            const status = document.getElementById('fc-status');
+            
+            if (!appData.apiKey) { status.innerHTML = "⚠️ Please add your API Key in Settings first."; return; }
+            if (notesText.length < 20) { status.innerHTML = "⚠️ Your Notes are too short! Write some more before generating."; return; }
+
+            status.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Minty AI is reading your notes and creating cards...";
+            
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${appData.apiKey}`;
+                const prompt = `Act as an expert tutor. Create 5-10 study flashcards from the following notes. Return the response ONLY as a JSON array of objects, with each object having a 'q' (question) and 'a' (answer) string property. Do not include markdown formatting or any other text. Notes: \n\n${notesText}`;
+                
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if(!response.ok) throw new Error("API Connection Failed.");
+                const data = await response.json();
+                
+                let rawReply = data.candidates[0].content.parts[0].text;
+                rawReply = rawReply.replace(/```json/g, '').replace(/```/g, '').trim();
+                
+                const parsedCards = JSON.parse(rawReply);
+                if (parsedCards && parsedCards.length > 0) {
+                    appData.flashcards = parsedCards;
+                    fcCurrentIndex = 0;
+                    saveData();
+                    updateFlashcardUI();
+                    status.innerHTML = `✨ Created ${parsedCards.length} flashcards successfully!`;
+                } else { throw new Error("Format error"); }
+            } catch(e) {
+                status.innerHTML = "❌ Error generating cards. Make sure your notes contain clear facts.";
+            }
+        }
+
+        function updateFlashcardUI() {
+            const inner = document.getElementById('fc-inner');
+            inner.classList.remove('is-flipped'); 
+            
+            if (appData.flashcards.length === 0) {
+                document.getElementById('fc-front').innerText = "Click 'Generate' to create cards from your notes!";
+                document.getElementById('fc-back').innerText = "Answers appear here.";
+                document.getElementById('fc-counter').innerText = "0 / 0";
+                return;
+            }
+
+            const currentCard = appData.flashcards[fcCurrentIndex];
+            document.getElementById('fc-front').innerText = currentCard.q;
+            document.getElementById('fc-back').innerText = currentCard.a;
+            document.getElementById('fc-counter').innerText = `${fcCurrentIndex + 1} / ${appData.flashcards.length}`;
+        }
+
+        function flipCard() { if (appData.flashcards.length > 0) document.getElementById('fc-inner').classList.toggle('is-flipped'); }
+        function nextCard() { if (appData.flashcards.length > 0) { fcCurrentIndex = (fcCurrentIndex + 1) % appData.flashcards.length; updateFlashcardUI(); } }
+        function prevCard() { if (appData.flashcards.length > 0) { fcCurrentIndex = (fcCurrentIndex - 1 + appData.flashcards.length) % appData.flashcards.length; updateFlashcardUI(); } }
+
+        // --- READING JOURNAL ---
+        function addBook() {
+            const title = document.getElementById('book-title').value.trim();
+            const author = document.getElementById('book-author').value.trim();
+            const rating = document.getElementById('book-rating').value;
+            const review = document.getElementById('book-review').value.trim();
+
+            if (title && author) {
+                appData.readingLog.push({ id: Date.now(), title, author, rating, review });
+                document.getElementById('book-title').value = '';
+                document.getElementById('book-author').value = '';
+                document.getElementById('book-review').value = '';
+                saveData(); 
+                renderBooks();
+            } else {
+                alert("Oops! Make sure to fill in both the Book Title and the Author to add it to your log.");
+            }
+        }
+
+        function renderBooks() {
+            const list = document.getElementById('book-list'); list.innerHTML = '';
+            appData.readingLog.forEach(b => {
+                list.innerHTML += `
+                <div class="list-item" style="flex-direction: column; align-items: flex-start; gap: 10px;">
+                    <div style="display:flex; justify-content:space-between; width:100%;">
+                        <div><strong style="color:var(--dark-pink); font-size:1.1rem;">${b.title}</strong> by ${b.author}</div>
+                        <button class="outline-btn" style="padding: 6px 12px; border:none;" onclick="delBook(${b.id})"><i class='bx bx-trash'></i></button>
+                    </div>
+                    <div>${b.rating}</div>
+                    <div style="font-size:0.9rem; color:#666; font-style:italic;">"${b.review}"</div>
+                </div>`;
+            });
+        }
+        function delBook(id) { appData.readingLog = appData.readingLog.filter(b => b.id !== id); saveData(); renderBooks(); }
+
+        // --- SCHEDULE ---
+        function renderSchedule() {
+            const container = document.getElementById('kanban-container'); container.innerHTML = "";
+            ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(day => {
+                if(!appData.schedule[day]) appData.schedule[day] = [];
+                let col = document.createElement('div'); col.className = 'k-col'; col.innerHTML = `<h3>${day}</h3>`;
+                let taskList = document.createElement('div'); taskList.style.flex = "1";
+                appData.schedule[day].forEach(task => {
+                    let card = document.createElement('div'); card.className = `k-card ${task.done ? 'done' : ''}`;
+                    card.innerHTML = `${task.done ? '<i class="bx bx-check"></i> ' : ''}${task.text}`;
+                    card.onclick = () => { task.done = !task.done; saveData(); renderSchedule(); };
+                    taskList.appendChild(card);
+                });
+                col.appendChild(taskList);
+                let addBtn = document.createElement('button'); addBtn.className = 'k-add-btn'; addBtn.innerHTML = "<i class='bx bx-plus'></i> Add Task"; 
+                addBtn.onclick = () => { let text = prompt(`Add a class or task for ${day}:`); if(text) { appData.schedule[day].push({ id: Date.now(), text, done: false }); saveData(); renderSchedule(); } };
+                col.appendChild(addBtn); container.appendChild(col);
+            });
+        }
+        function sweepSchedule() { ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(day => { appData.schedule[day] = appData.schedule[day].filter(t => !t.done); }); saveData(); renderSchedule(); }
+
+        // --- AI CHAT ---
+        function populateChatDropdown() {
+            const select = document.getElementById('chat-thread-select'); select.innerHTML = '';
+            appData.chatThreads.forEach((thread, index) => { select.innerHTML += `<option value="${thread.id}">Chat ${index + 1} ${thread.title !== `Chat ${index + 1}` ? '- ' + thread.title : ''}</option>`; });
+            select.value = appData.activeChatId;
+        }
+        function switchChat() { appData.activeChatId = parseInt(document.getElementById('chat-thread-select').value); saveData(); renderChat(); }
+        function newChat() {
+            const newId = Date.now();
+            appData.chatThreads.push({ id: newId, title: `Chat ${appData.chatThreads.length + 1}`, messages: [{ sender: "bot", text: "New conversation started! How can I help you?" }] });
+            appData.activeChatId = newId; saveData(); populateChatDropdown(); renderChat();
+        }
+        function exportChatToNotes() {
+            const thread = appData.chatThreads.find(t => t.id === appData.activeChatId);
+            let exportText = `\n\n--- 🤖 Chat Export (${new Date().toLocaleString()}) ---\n`;
+            thread.messages.forEach(m => { if(m.sender !== 'error' && !m.text.includes("New conversation")) { exportText += `${m.sender === 'user' ? appData.name : 'Minty'}: ${m.text}\n\n`; } });
+            document.getElementById('brain-dump').value = (appData.dump || "") + exportText;
+            saveData(); alert("Chat successfully exported to Notes!"); nav('notes');
+        }
+        function renderChat() {
+            const box = document.getElementById('chat-box'); box.innerHTML = '';
+            const thread = appData.chatThreads.find(t => t.id === appData.activeChatId);
+            thread.messages.forEach(msg => { box.innerHTML += `<div class="msg ${msg.sender}">${msg.text}</div>`; });
+            box.scrollTop = box.scrollHeight;
+        }
+        async function handleSendMessage() {
+            const input = document.getElementById('chat-input'); const text = input.value.trim();
+            if(!text) return;
+            const thread = appData.chatThreads.find(t => t.id === appData.activeChatId);
+            if(thread.messages.length <= 2 && thread.title.startsWith("Chat ")) { thread.title = text.substring(0, 20) + "..."; populateChatDropdown(); }
+            thread.messages.push({ sender: "user", text: text }); saveData(); renderChat(); input.value = '';
+            const box = document.getElementById('chat-box');
+            if (!appData.apiKey) { thread.messages.push({ sender: "error", text: "⚠️ Missing API Key! Go to Settings and add your key." }); saveData(); renderChat(); return; }
+
+            const typingId = "typing-" + Date.now();
+            box.innerHTML += `<div class="msg bot" id="${typingId}">Thinking...</div>`; box.scrollTop = box.scrollHeight;
+
+            let apiContext = [];
+            thread.messages.forEach(msg => { if(msg.sender !== 'error' && !msg.text.includes("Hi! I am Minty") && !msg.text.includes("New conversation")) { apiContext.push({ role: msg.sender === 'user' ? 'user' : 'model', parts: [{ text: msg.text }] }); } });
+            if (apiContext.length > 0 && apiContext[0].role === 'model') apiContext.shift();
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${appData.apiKey}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: apiContext })
+                });
+                if(!response.ok) throw new Error(`HTTP Error ${response.status}`);
+                const data = await response.json();
+                document.getElementById(typingId).remove();
+                thread.messages.push({ sender: "bot", text: data.candidates[0].content.parts[0].text });
+            } catch (error) {
+                document.getElementById(typingId).remove();
+                thread.messages.push({ sender: "error", text: `❌ API Error: ${error.message}` });
+            }
+            saveData(); renderChat();
+        }
+        document.getElementById('chat-input').addEventListener('keypress', function(e) { if(e.key === 'Enter') handleSendMessage(); });
+
+        // --- TIMER UPDATE ---
+        function startFocus() { 
+            clearInterval(fInt); 
+            fInt = setInterval(() => { 
+                fTime++; 
+                let m = Math.floor(fTime/60), s = fTime%60; 
+                document.getElementById('time-display').innerText = `${m<10?'0':''}${m}:${s<10?'0':''}${s}`; 
+                
+                // Triggers break overlay at exactly 40 minutes (2400 seconds)
+                if (fTime === 2400) {
+                    pauseFocus();
+                    document.getElementById('break-overlay').classList.remove('hidden');
+                }
+            }, 1000); 
+        }
+        
+        function pauseFocus() { clearInterval(fInt); }
+        function resetFocus() { clearInterval(fInt); fTime = 0; document.getElementById('time-display').innerText = "00:00"; }
+        
+        // Hides break overlay and resets timer for the next session
+        function endBreak() {
+            document.getElementById('break-overlay').classList.add('hidden');
+            resetFocus();
+        }
+
+        // --- CALCULATOR & FRIENDS ---
+        function calcPress(val) { document.getElementById('calc-display').value += val; }
+        function calcClear() { document.getElementById('calc-display').value = ''; document.getElementById('ai-calc-message').innerText = "Cleared and ready!"; }
+        function calcSolve() {
+            let eq = document.getElementById('calc-display').value;
+            let parseEq = eq.replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(').replace(/tan\(/g, 'Math.tan(').replace(/sqrt\(/g, 'Math.sqrt(').replace(/π/g, 'Math.PI').replace(/\^/g, '**'); 
+            try { let ans = eval(parseEq); ans = Math.round(ans * 100000000) / 100000000; document.getElementById('calc-display').value = ans; document.getElementById('ai-calc-message').innerText = "Math solved! ✨"; } 
+            catch(e) { document.getElementById('ai-calc-message').innerText = "Oops, check your math syntax! 🙈"; }
+        }
+
+        function addFriend() { const name = document.getElementById('friend-name').value, email = document.getElementById('friend-email').value; if(name) { appData.friends.push({ id: Date.now(), name, email }); document.getElementById('friend-name').value = ''; document.getElementById('friend-email').value = ''; saveData(); renderFriends(); } }
+        function renderFriends() { const list = document.getElementById('friend-list'); list.innerHTML = ''; appData.friends.forEach(f => { list.innerHTML += `<div class="list-item"><div><strong>${f.name}</strong><br><span style="color:#888; font-size:0.9rem;">${f.email}</span></div><button class="outline-btn" style="padding: 8px;" onclick="delFriend(${f.id})"><i class='bx bx-trash'></i></button></div>`; }); }
+        function delFriend(id) { appData.friends = appData.friends.filter(f => f.id !== id); saveData(); renderFriends(); }
+
+        function resetAppData() { if(confirm("Delete EVERYTHING?")) { localStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
